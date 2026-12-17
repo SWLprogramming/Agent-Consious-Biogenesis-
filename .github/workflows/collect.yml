@@ -44,7 +44,8 @@ jobs:
         run: |
           git config user.name "biogenesis-agent"
           git config user.email "agent@users.noreply.github.com"
-          git add data/ library/
+          mkdir -p data library
+          git add -A data/ library/
           if ! git diff --staged --quiet; then
             git commit -m "chore: collect publications $(date -u +'%Y-%m-%d')"
             git push

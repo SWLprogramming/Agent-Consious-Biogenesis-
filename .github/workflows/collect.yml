@@ -38,6 +38,7 @@ jobs:
           OPENALEX_EMAIL: ${{ secrets.OPENALEX_EMAIL }}
           GITHUB_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           DAYS_BACK: ${{ github.event.inputs.days_back || '2' }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python src/pipeline.py
 
       - name: Commit and push new cards and state

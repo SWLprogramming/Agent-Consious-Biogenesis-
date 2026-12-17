@@ -258,7 +258,7 @@ def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict
     ]
     prompt = "\n".join(prompt_parts)
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2},
@@ -266,9 +266,11 @@ def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict
 
     for attempt in range(3):
         try:
-            resp = requests.post(url, json=payload, timeout=35)
+            resp = requests.post(url, json=payload, timeout=45)
             if resp.status_code == 429:
-                time.sleep(3 * (attempt + 1))
+                wait = 5 * (attempt + 1)
+                print(f"[WARN] Gemini 429 for '{item.get('title', '')[:40]}', sleep {wait}s", flush=True)
+                time.sleep(wait)
                 continue
             resp.raise_for_status()
             data = resp.json()
@@ -279,16 +281,19 @@ def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict
                 .get("text", "")
                 .strip()
             )
-            text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
-            parsed = json.loads(text)
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE).strip()
+            match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+            raw_json = match.group(0) if match else cleaned
+            parsed = json.loads(raw_json)
             score = int(parsed.get("relevance_score", 0))
             parsed["relevance_score"] = max(0, min(100, score))
             return parsed
         except Exception as exc:
-            if attempt == 2:
-                print(f"[WARN] Gemini failed for '{item.get('title', '')[:50]}': {exc}")
-            time.sleep(1.5)
+            print(f"[WARN] Gemini attempt {attempt + 1}/3 failed for '{item.get('title', '')[:40]}': {exc}", flush=True)
+            time.sleep(2)
+
     return None
+
 
 
 def slugify(text: str, max_len: int = 48) -> str:

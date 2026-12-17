@@ -217,37 +217,42 @@ def collect_round_robin_candidates(
 
 
 def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict | None:
-        cluster_desc = "\n".join(
-        f"- {c.get('id', '')} ({c.get('title_ru') or c.get('name') or c.get('title') or c.get('id', '')}): {c.get('description', '')}"
-        for c in clusters
-    )
+    cluster_lines = []
+    for c in clusters:
+        cid = c.get("id", "")
+        cname = c.get("title_ru") or c.get("name") or c.get("title") or cid
+        cdesc = c.get("description", "")
+        cluster_lines.append(f"- {cid} ({cname}): {cdesc}")
+    cluster_desc = "\n".join(cluster_lines)
 
-
-        prompt = f"""Ты — научный аналитик исследовательского направления «Осознанный биогенез».
-Оцени публикацию по 6 тематическим кластерам ниже.
-
-ВАЖНЫЕ ПРАВИЛА ОЦЕНКИ:
-1. Не требуй, чтобы статья покрывала все 6 кластеров или буквально использовала термин «осознанный биогенез».
-2. Статья ценна, если глубоко раскрывает ХОТЯ БЫ ОДИН кластер.
-3. Пересечение 2 и более кластеров — сильный плюс (добавь бонус до +12 баллов, но не выше 100).
-4. Оценивай строго по тексту аннотации и названия, без домыслов.
-
-Кластеры:
-{cluster_desc}
-
-Публикация:
-Название: {item['title']}
-Источник: {item['source']} | Дата: {item['published']}
-Аннотация: {item['abstract']}
-
-Верни ТОЛЬКО валидный JSON без markdown-ограждений вида ```json:
-{{
-  "relevance_score": <целое число от 0 до 100>,
-  "clusters": ["id_кластера_1", ...],
-  "is_intersection": <true или false>,
-  "summary_ru": "<2-3 предложения на русском: суть работы и почему она релевантна выбранным кластерам>",
-  "key_takeaway_ru": "<1 короткий тезис на русском>"
-}}"""
+    prompt_parts = [
+        "Ты — научный аналитик исследовательского направления «Осознанный биогенез».",
+        "Оцени публикацию по 6 тематическим кластерам ниже.",
+        "",
+        "ВАЖНЫЕ ПРАВИЛА ОЦЕНКИ:",
+        "1. Не требуй, чтобы статья покрывала все 6 кластеров или буквально использовала термин «осознанный биогенез».",
+        "2. Статья ценна, если глубоко раскрывает ХОТЯ БЫ ОДИН кластер.",
+        "3. Пересечение 2 и более кластеров — сильный плюс (добавь бонус до +12 баллов, но не выше 100).",
+        "4. Оценивай строго по тексту аннотации и названия, без домыслов.",
+        "",
+        "Кластеры:",
+        cluster_desc,
+        "",
+        "Публикация:",
+        f"Название: {item['title']}",
+        f"Источник: {item['source']} | Дата: {item['published']}",
+        f"Аннотация: {item['abstract']}",
+        "",
+        "Верни ТОЛЬКО валидный JSON без markdown-ограждений вида ```json:",
+        "{",
+        '  "relevance_score": <целое число от 0 до 100>,',
+        '  "clusters": ["id_кластера_1", ...],',
+        '  "is_intersection": <true или false>,',
+        '  "summary_ru": "<2-3 предложения на русском: суть работы и почему она релевантна выбранным кластерам>",',
+        '  "key_takeaway_ru": "<1 короткий тезис на русском>"',
+        "}",
+    ]
+    prompt = "\n".join(prompt_parts)
 
     url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){api_key}"
     payload = {

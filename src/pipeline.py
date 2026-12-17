@@ -64,8 +64,12 @@ def fetch_openalex(query: str, from_date: str, limit: int, email: str) -> list[d
         "per-page": limit,
         "sort": "publication_date:desc",
     }
+    
     if email:
         params["mailto"] = email
+    api_key = os.getenv("OPENALEX_API_KEY", "").strip()
+    if api_key:
+        params["api_key"] = api_key
 
     url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
     try:

@@ -1,0 +1,22 @@
+settings:
+  min_score: 72          # Минимальный балл (0-100) для попадания в библиотеку и дайджест
+  max_per_run: 5         # Максимум новых статей за один запуск (экономия токенов и читаемость)
+  max_candidates: 40     # Лимит сырых кандидатов за запуск до LLM-фильтрации
+  gemini_model: "gemini-2.5-flash"
+
+queries:
+  - "abiogenesis self-organization non-equilibrium thermodynamics"
+  - "predictive processing active inference consciousness biological systems"
+  - "basal cognition cellular agency biological autonomy"
+  - "neuroplasticity vagus nerve interoception psychosomatic regulation"
+  - "autocatalytic sets origin of life emergence"
+  - "quantum biology coherence information processing living systems"
+
+stop_words:
+  - "mouse model"
+  - "western blot"
+  - "clinical trial phase"
+  - "retrospective cohort"
+  - "case report"
+  - "cancer prognosis"
+  

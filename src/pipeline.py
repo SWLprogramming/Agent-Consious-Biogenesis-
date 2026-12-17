@@ -333,7 +333,7 @@ def send_telegram(token: str, chat_id: str, text: str) -> None:
     if not token or not chat_id:
         print("[INFO] Telegram secrets not set; skipping notification.")
         return
-        url = f"https://api.telegram.org/bot{token}/sendMessage"
+            url = f"https://api.telegram.org/bot{token}/sendMessage"
     # Разбиваем на части по ~3800 символов, чтобы не упереться в лимит 4096 Telegram
     chunks = []
     current = ""

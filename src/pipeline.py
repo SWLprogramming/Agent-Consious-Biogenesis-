@@ -1,5 +1,4 @@
-import datetime as dt
-import hashlib
+import datetime
 import json
 import os
 import re
@@ -7,420 +6,492 @@ import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
 import requests
 import yaml
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT_DIR / "data"
-LIBRARY_DIR = ROOT_DIR / "library"
-SEEN_FILE = DATA_DIR / "seen.json"
-INDEX_FILE = DATA_DIR / "index.json"
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_DIR = ROOT / "config"
+DATA_DIR = ROOT / "data"
+LIBRARY_DIR = ROOT / "library"
 
 
-def load_yaml(path: Path) -> Dict[str, Any]:
+def load_yaml(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+        return yaml.safe_load(f)
 
 
-def load_json(path: Path, default: Any) -> Any:
+def load_json(path: Path, default):
     if not path.exists():
         return default
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
-def save_json(path: Path, payload: Any) -> None:
+def save_json(path: Path, payload) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
 
 def normalize_title(title: str) -> str:
-    return re.sub(r"[^a-z0-9а-яё]+", "", title.lower().strip())
+    return re.sub(r"\W+", "", (title or "").lower())
 
 
-def slugify(text: str, max_len: int = 55) -> str:
-    cleaned = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
-    if not cleaned:
-        cleaned = "publication"
-    return cleaned[:max_len].strip("-")
+def make_dedup_key(item: dict) -> str:
+    doi = (item.get("doi") or "").strip().lower()
+    if doi:
+        return f"doi:{doi}"
+    return f"title:{normalize_title(item.get('title', ''))}"
 
 
-def reconstruct_openalex_abstract(inv_index: Optional[Dict[str, List[int]]]) -> str:
-    if not inv_index:
+def reconstruct_openalex_abstract(inv_index: dict | None) -> str:
+    if not inv_index or not isinstance(inv_index, dict):
         return ""
-    words: Dict[int, str] = {}
-    for word, positions in inv_index.items():
-        for pos in positions:
-            words[pos] = word
-    return " ".join(words[i] for i in sorted(words.keys()))
+    positions = {}
+    for word, pos_list in inv_index.items():
+        for pos in pos_list:
+            positions[pos] = word
+    if not positions:
+        return ""
+    return " ".join(positions[i] for i in sorted(positions.keys()))
 
 
-def fetch_openalex(query: str, from_date: str, email: str = "", limit: int = 12) -> List[Dict[str, Any]]:
-    params: Dict[str, Any] = {
+def fetch_openalex(query: str, from_date: str, limit: int, email: str) -> list[dict]:
+    params = {
         "search": query,
         "filter": f"from_publication_date:{from_date}",
-        "sort": "cited_by_count:desc",
         "per-page": limit,
+        "sort": "publication_date:desc",
     }
     if email:
         params["mailto"] = email
 
     url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
-    resp = requests.get(url, timeout=25)
-    resp.raise_for_status()
-    data = resp.json()
+    try:
+        resp = requests.get(url, timeout=25)
+        resp.raise_for_status()
+        data = resp.json()
+    except Exception as exc:
+        print(f"[WARN] OpenAlex error for '{query}': {exc}")
+        return []
 
-    results = []
-    for item in data.get("results", []):
-        title = (item.get("title") or "").strip()
-        if not title:
+    items = []
+    for work in data.get("results", []):
+        title = (work.get("title") or "").strip()
+        abstract = reconstruct_openalex_abstract(work.get("abstract_inverted_index"))
+        if not title or len(abstract) < 80:
             continue
-        abstract = reconstruct_openalex_abstract(item.get("abstract_inverted_index"))
-        doi_raw = item.get("doi") or ""
-        doi = doi_raw.replace("https://doi.org/", "").strip().lower()
-        authors = [
-            a.get("author", {}).get("display_name", "")
-            for a in (item.get("authorships") or [])[:6]
-            if a.get("author", {}).get("display_name")
-        ]
-        results.append({
-            "id": item.get("id", ""),
-            "title": title,
-            "authors": authors,
-            "year": item.get("publication_year"),
-            "source": "OpenAlex",
-            "doi": doi,
-            "url": item.get("primary_location", {}).get("landing_page_url") or doi_raw or item.get("id", ""),
-            "abstract": abstract,
-        })
-    return results
+
+        authors = []
+        for authorship in (work.get("authorships") or [])[:6]:
+            name = ((authorship.get("author") or {}).get("display_name") or "").strip()
+            if name:
+                authors.append(name)
+
+        doi_raw = work.get("doi") or ""
+        doi = doi_raw.replace("https://doi.org/", "").replace("http://doi.org/", "").strip()
+        url_out = work.get("primary_location", {}).get("landing_page_url") or doi_raw or work.get("id") or ""
+
+        items.append(
+            {
+                "source": "openalex",
+                "title": title,
+                "authors": authors,
+                "published": work.get("publication_date") or from_date,
+                "doi": doi,
+                "url": url_out,
+                "abstract": abstract[:2200],
+            }
+        )
+    return items
 
 
-def fetch_arxiv(query: str, limit: int = 8) -> List[Dict[str, Any]]:
-    search_query = urllib.parse.quote(f"all:{query}")
-    url = (
-        f"https://export.arxiv.org/api/query?"
-        f"search_query={search_query}&start=0&max_results={limit}&sortBy=submittedDate&sortOrder=descending"
-    )
-    resp = requests.get(url, timeout=25)
-    resp.raise_for_status()
+def fetch_arxiv(search_query: str, cutoff_date: datetime.date, limit: int) -> list[dict]:
+    params = {
+        "search_query": search_query,
+        "start": 0,
+        "max_results": limit,
+        "sortBy": "submittedDate",
+        "sortOrder": "descending",
+    }
+    url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
+    try:
+        resp = requests.get(url, timeout=25)
+        resp.raise_for_status()
+        root = ET.fromstring(resp.text)
+    except Exception as exc:
+        print(f"[WARN] arXiv error for '{search_query}': {exc}")
+        return []
 
     ns = {"atom": "http://www.w3.org/2005/Atom"}
-    root = ET.fromstring(resp.text)
-    results = []
-
+    items = []
     for entry in root.findall("atom:entry", ns):
-        title_el = entry.find("atom:title", ns)
-        summary_el = entry.find("atom:summary", ns)
-        id_el = entry.find("atom:id", ns)
-        pub_el = entry.find("atom:published", ns)
+        published_raw = (entry.findtext("atom:published", default="", namespaces=ns) or "").strip()
+        pub_date_str = published_raw[:10]
+        try:
+            pub_date = datetime.date.fromisoformat(pub_date_str)
+            if pub_date < cutoff_date:
+                continue
+        except ValueError:
+            pub_date_str = cutoff_date.isoformat()
 
-        title = re.sub(r"\s+", " ", (title_el.text or "")).strip()
-        abstract = re.sub(r"\s+", " ", (summary_el.text or "")).strip()
-        if not title:
+        title = re.sub(r"\s+", " ", (entry.findtext("atom:title", default="", namespaces=ns) or "")).strip()
+        abstract = re.sub(r"\s+", " ", (entry.findtext("atom:summary", default="", namespaces=ns) or "")).strip()
+        if not title or len(abstract) < 80:
             continue
 
         authors = [
-            (a.find("atom:name", ns).text or "").strip()
-            for a in entry.findall("atom:author", ns)[:6]
-            if a.find("atom:name", ns) is not None and a.find("atom:name", ns).text
-        ]
-        year = None
-        if pub_el is not None and pub_el.text and len(pub_el.text) >= 4:
-            year = int(pub_el.text[:4])
+            (a.findtext("atom:name", default="", namespaces=ns) or "").strip()
+            for a in entry.findall("atom:author", ns)
+        ][:6]
+        authors = [a for a in authors if a]
 
-        entry_url = (id_el.text or "").strip() if id_el is not None else ""
-        arxiv_id = entry_url.split("/abs/")[-1] if "/abs/" in entry_url else entry_url
+        link_url = (entry.findtext("atom:id", default="", namespaces=ns) or "").strip()
 
-        results.append({
-            "id": arxiv_id,
-            "title": title,
-            "authors": authors,
-            "year": year,
-            "source": "arXiv",
-            "doi": "",
-            "url": entry_url,
-            "abstract": abstract,
-        })
-    return results
+        items.append(
+            {
+                "source": "arxiv",
+                "title": title,
+                "authors": authors,
+                "published": pub_date_str,
+                "doi": "",
+                "url": link_url,
+                "abstract": abstract[:2200],
+            }
+        )
+    return items
 
 
-def passes_stop_words(article: Dict[str, Any], stop_words: List[str]) -> bool:
-    haystack = f"{article.get('title', '')} {article.get('abstract', '')}".lower()
-    return not any(sw.lower() in haystack for sw in stop_words)
+def has_stop_word(item: dict, stop_words: list[str]) -> bool:
+    haystack = f"{item.get('title', '')} {item.get('abstract', '')}".lower()
+    return any(sw.lower() in haystack for sw in stop_words if sw)
 
 
-def call_gemini_json(api_key: str, model: str, prompt: str) -> Dict[str, Any]:
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.2,
-            "responseMimeType": "application/json",
-        },
-    }
-    resp = requests.post(endpoint, json=payload, timeout=45)
-    resp.raise_for_status()
-    data = resp.json()
-    raw_text = (
-        data.get("candidates", [{}])[0]
-        .get("content", {})
-        .get("parts", [{}])[0]
-        .get("text", "{}")
+def collect_round_robin_candidates(
+    queries_cfg: list[dict],
+    from_date: str,
+    cutoff_date: datetime.date,
+    openalex_email: str,
+    max_candidates: int,
+) -> tuple[list[dict], int]:
+    """Собирает кандидатов по всем запросам по кругу, чтобы не обрезать хвост списка."""
+    per_query_pools: list[list[dict]] = []
+    raw_total = 0
+
+    for q in queries_cfg:
+        limit = int(q.get("per_source_limit", 6))
+        oa_items = fetch_openalex(q.get("openalex", ""), from_date, limit, openalex_email)
+        time.sleep(0.25)
+        ax_items = fetch_arxiv(q.get("arxiv", ""), cutoff_date, max(4, limit // 2))
+        time.sleep(0.4)
+
+        combined = []
+        for it in oa_items + ax_items:
+            it["seed_cluster"] = q.get("cluster", "")
+            combined.append(it)
+
+        raw_total += len(combined)
+        per_query_pools.append(combined)
+
+    selected: list[dict] = []
+    seen_in_batch: set[str] = set()
+    idx = 0
+    while len(selected) < max_candidates:
+        added_this_pass = False
+        for pool in per_query_pools:
+            if idx < len(pool):
+                item = pool[idx]
+                key = make_dedup_key(item)
+                if key not in seen_in_batch:
+                    seen_in_batch.add(key)
+                    selected.append(item)
+                    added_this_pass = True
+                    if len(selected) >= max_candidates:
+                        break
+        if not added_this_pass:
+            break
+        idx += 1
+
+    return selected, raw_total
+
+
+def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict | None:
+    cluster_desc = "\n".join(
+        f"- {c['id']} ({c['title_ru']}): {c['description']}" for c in clusters
     )
-    return json.loads(raw_text)
 
+    prompt = f"""Ты — научный аналитик исследовательского направления «Осознанный биогенез».
+Оцени публикацию по 6 тематическим кластерам ниже.
 
-def evaluate_and_synthesize(
-    api_key: str,
-    model: str,
-    article: Dict[str, Any],
-    clusters: List[Dict[str, str]],
-) -> Dict[str, Any]:
-    clusters_text = "\n".join(
-        f"- {c['name']}: {c['description'].strip()}" for c in clusters
-    )
-    prompt = f"""Ты научный аналитик, специализирующийся на теме «осознанный биогенез» (связь сознания, восприятия, когнитивных/информационных процессов, агентности и самоорганизации/происхождения живых систем).
+ВАЖНЫЕ ПРАВИЛА ОЦЕНКИ:
+1. Не требуй, чтобы статья покрывала все 6 кластеров или буквально использовала термин «осознанный биогенез».
+2. Статья ценна, если глубоко раскрывает ХОТЯ БЫ ОДИН кластер.
+3. Пересечение 2 и более кластеров — сильный плюс (добавь бонус до +12 баллов, но не выше 100).
+4. Оценивай строго по тексту аннотации и названия, без домыслов.
 
-Оцени публикацию и верни ТОЛЬКО валидный JSON следующей структуры:
-{{
-  "relevance_score": 0,
-  "type": "review | experiment | theory | preprint",
-  "clusters": ["название подходящего кластера из списка"],
-  "key_thesis": "2-3 предложения на русском о главном тезисе статьи",
-  "methods_model": "1-2 предложения на русском: эксперимент, модель, обзор или теоретическая рамка",
-  "bridge_to_biogenesis": "1-2 предложения на русском: как это соотносится с осознанным биогенезом",
-  "limitations": "1-2 предложения на русском: ключевые ограничения или допущения",
-  "telegram_summary": "1 короткое предложение на русском (до 140 символов) для дайджеста"
-}}
-
-Доступные кластеры:
-{clusters_text}
+Кластеры:
+{cluster_desc}
 
 Публикация:
-Название: {article.get("title")}
-Год: {article.get("year")}
-Источник: {article.get("source")}
-Аннотация: {(article.get("abstract") or "")[:2500]}
-"""
-    return call_gemini_json(api_key=api_key, model=model, prompt=prompt)
+Название: {item['title']}
+Источник: {item['source']} | Дата: {item['published']}
+Аннотация: {item['abstract']}
 
+Верни ТОЛЬКО валидный JSON без markdown-ограждений вида ```json:
+{{
+  "relevance_score": <целое число от 0 до 100>,
+  "clusters": ["id_кластера_1", ...],
+  "is_intersection": <true или false>,
+  "summary_ru": "<2-3 предложения на русском: суть работы и почему она релевантна выбранным кластерам>",
+  "key_takeaway_ru": "<1 короткий тезис на русском>"
+}}"""
 
-def build_markdown_card(article: Dict[str, Any], analysis: Dict[str, Any], date_str: str) -> str:
-    authors_json = json.dumps(article.get("authors") or [], ensure_ascii=False)
-    clusters_json = json.dumps(analysis.get("clusters") or [], ensure_ascii=False)
-    safe_title = (article.get("title") or "").replace('"', '\\"')
-    safe_doi = (article.get("doi") or "").replace('"', '\\"')
-    safe_url = (article.get("url") or "").replace('"', '\\"')
-    pub_type = analysis.get("type") or "theory"
-    score = analysis.get("relevance_score", 0)
-
-    return f"""---
-title: "{safe_title}"
-authors: {authors_json}
-year: {article.get("year") or "null"}
-source: "{article.get("source")}"
-doi: "{safe_doi}"
-url: "{safe_url}"
-type: "{pub_type}"
-clusters: {clusters_json}
-relevance_score: {score}
-collected_at: "{date_str}"
-status: "new"
----
-
-### Ключевой тезис
-{analysis.get("key_thesis", "").strip()}
-
-### Методы / Модель
-{analysis.get("methods_model", "").strip()}
-
-### Мост к осознанному биогенезу
-{analysis.get("bridge_to_biogenesis", "").strip()}
-
-### Ограничения
-{analysis.get("limitations", "").strip()}
-"""
-
-
-def send_telegram_message(token: str, chat_id: str, text: str) -> None:
-    if not token or not chat_id:
-        return
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){api_key}"
     payload = {
-        "chat_id": chat_id,
-        "text": text[:4000],
-        "parse_mode": "HTML",
-        "disable_web_page_preview": True,
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2},
     }
-    resp = requests.post(url, json=payload, timeout=20)
-    resp.raise_for_status()
+
+    for attempt in range(3):
+        try:
+            resp = requests.post(url, json=payload, timeout=35)
+            if resp.status_code == 429:
+                time.sleep(3 * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            text = (
+                data.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+                .strip()
+            )
+            text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
+            parsed = json.loads(text)
+            score = int(parsed.get("relevance_score", 0))
+            parsed["relevance_score"] = max(0, min(100, score))
+            return parsed
+        except Exception as exc:
+            if attempt == 2:
+                print(f"[WARN] Gemini failed for '{item.get('title', '')[:50]}': {exc}")
+            time.sleep(1.5)
+    return None
 
 
-def escape_html(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
+def slugify(text: str, max_len: int = 48) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return (slug[:max_len] or "paper").strip("-")
+
+
+def save_card(item: dict, eval_data: dict) -> Path:
+    pub_date = item.get("published") or datetime.date.today().isoformat()
+    month_dir = LIBRARY_DIR / pub_date[:7]
+    month_dir.mkdir(parents=True, exist_ok=True)
+
+    slug = slugify(item.get("title", ""))
+    suffix = make_dedup_key(item)[-6:].replace(":", "")
+    card_path = month_dir / f"{pub_date}-{slug}-{suffix}.md"
+
+    frontmatter = {
+        "title": item.get("title", ""),
+        "authors": item.get("authors", []),
+        "published": pub_date,
+        "source": item.get("source", ""),
+        "doi": item.get("doi", ""),
+        "url": item.get("url", ""),
+        "clusters": eval_data.get("clusters", []),
+        "is_intersection": bool(eval_data.get("is_intersection", False)),
+        "relevance_score": eval_data.get("relevance_score", 0),
+    }
+
+    fm_yaml = yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip()
+    body = (
+        f"---\n{fm_yaml}\n---\n\n"
+        f"# {item.get('title', '')}\n\n"
+        f"**Оценка релевантности:** {eval_data.get('relevance_score', 0)}/100"
+        f"{' · **Пересечение кластеров**' if eval_data.get('is_intersection') else ''}\n\n"
+        f"**Кластеры:** {', '.join(eval_data.get('clusters', [])) or '—'}\n\n"
+        f"**Источник:** [{item.get('source', '')}]({item.get('url', '')}) ({pub_date})\n\n"
+        f"## Ключевой тезис\n{eval_data.get('key_takeaway_ru', '')}\n\n"
+        f"## Краткий синтез\n{eval_data.get('summary_ru', '')}\n\n"
+        f"## Аннотация (оригинал)\n{item.get('abstract', '')}\n"
     )
+    card_path.write_text(body, encoding="utf-8")
+    return card_path
+
+
+def send_telegram(token: str, chat_id: str, text: str) -> None:
+    if not token or not chat_id:
+        print("[INFO] Telegram secrets not set; skipping notification.")
+        return
+    url = f"[https://api.telegram.org/bot](https://api.telegram.org/bot){token}/sendMessage"
+    # Разбиваем на части по ~3800 символов, чтобы не упереться в лимит 4096 Telegram
+    chunks = []
+    current = ""
+    for line in text.split("\n"):
+        if len(current) + len(line) + 1 > 3800:
+            chunks.append(current)
+            current = line
+        else:
+            current = f"{current}\n{line}" if current else line
+    if current:
+        chunks.append(current)
+
+    for chunk in chunks:
+        try:
+            resp = requests.post(
+                url,
+                json={
+                    "chat_id": chat_id,
+                    "text": chunk,
+                    "disable_web_page_preview": True,
+                },
+                timeout=20,
+            )
+            if not resp.ok:
+                print(f"[WARN] Telegram API response {resp.status_code}: {resp.text}")
+        except Exception as exc:
+            print(f"[WARN] Telegram send error: {exc}")
 
 
 def main() -> None:
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    tg_chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    openalex_email = os.environ.get("OPENALEX_EMAIL", "").strip()
-    repo_url = os.environ.get("GITHUB_REPO_URL", "").strip()
-    days_back = int(os.environ.get("DAYS_BACK", "2"))
-
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not gemini_key:
-        raise RuntimeError("Missing GEMINI_API_KEY")
+        raise RuntimeError("Missing GEMINI_API_KEY environment variable")
 
-    categories_cfg = load_yaml(ROOT_DIR / "config" / "categories.yaml")
-    queries_cfg = load_yaml(ROOT_DIR / "config" / "queries.yaml")
+    tg_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    openalex_email = os.getenv("OPENALEX_EMAIL", "").strip()
+
+    queries_cfg_raw = load_yaml(CONFIG_DIR / "queries.yaml")
+    categories_cfg = load_yaml(CONFIG_DIR / "categories.yaml")
+
+    days_back_env = os.getenv("DAYS_BACK", "").strip()
+    days_back = int(days_back_env) if days_back_env.isdigit() else int(queries_cfg_raw.get("days_back", 7))
+    max_per_run = int(queries_cfg_raw.get("max_per_run", 10))
+    min_score = int(queries_cfg_raw.get("min_score", 55))
+    max_candidates = int(queries_cfg_raw.get("max_candidates", 120))
+    stop_words = queries_cfg_raw.get("stop_words", [])
+    queries = queries_cfg_raw.get("queries", [])
     clusters = categories_cfg.get("clusters", [])
-    settings = queries_cfg.get("settings", {})
-    queries = queries_cfg.get("queries", [])
-    stop_words = queries_cfg.get("stop_words", [])
 
-    min_score = int(settings.get("min_score", 72))
-    max_per_run = int(settings.get("max_per_run", 5))
-    max_candidates = int(settings.get("max_candidates", 40))
-    model = settings.get("gemini_model", "gemini-2.5-flash")
+    cutoff_date = datetime.date.today() - datetime.timedelta(days=days_back)
+    from_date_str = cutoff_date.isoformat()
 
-    seen = load_json(SEEN_FILE, {"keys": []})
-    seen_keys = set(seen.get("keys", []))
-    index_entries = load_json(INDEX_FILE, [])
+    seen_path = DATA_DIR / "seen.json"
+    index_path = DATA_DIR / "index.json"
+    seen_data = load_json(seen_path, {"keys": []})
+    seen_keys = set(seen_data.get("keys", []))
+    index_items = load_json(index_path, [])
 
-    today = dt.datetime.now(dt.timezone.utc).date()
-    date_str = today.isoformat()
-    month_str = today.strftime("%Y-%m")
-    from_date = (today - dt.timedelta(days=days_back)).isoformat()
+    candidates, raw_fetched = collect_round_robin_candidates(
+        queries_cfg=queries,
+        from_date=from_date_str,
+        cutoff_date=cutoff_date,
+        openalex_email=openalex_email,
+        max_candidates=max_candidates,
+    )
 
-    candidates: List[Dict[str, Any]] = []
-    batch_keys = set()
+    buckets = {"80_100": 0, "65_79": 0, "55_64": 0, "below_55": 0}
+    evaluated_count = 0
+    skipped_seen = 0
+    skipped_stopwords = 0
+    qualified_records: list[dict] = []
 
-    for q in queries:
-        try:
-            for item in fetch_openalex(q, from_date=from_date, email=openalex_email, limit=8):
-                key = item["doi"] or normalize_title(item["title"])
-                if key and key not in seen_keys and key not in batch_keys:
-                    batch_keys.add(key)
-                    candidates.append(item)
-        except Exception as exc:
-            print(f"[OpenAlex warning] {q}: {exc}")
-
-        try:
-            for item in fetch_arxiv(q, limit=5):
-                key = item["doi"] or normalize_title(item["title"])
-                if key and key not in seen_keys and key not in batch_keys:
-                    batch_keys.add(key)
-                    candidates.append(item)
-        except Exception as exc:
-            print(f"[arXiv warning] {q}: {exc}")
-
-        if len(candidates) >= max_candidates:
-            break
-
-    checked_count = 0
-    selected_items: List[Dict[str, Any]] = []
-
-    for article in candidates[:max_candidates]:
-        key = article["doi"] or normalize_title(article["title"])
-        if not key:
+    for item in candidates:
+        key = make_dedup_key(item)
+        if key in seen_keys:
+            skipped_seen += 1
             continue
 
+        if has_stop_word(item, stop_words):
+            skipped_stopwords += 1
+            seen_keys.add(key)
+            continue
+
+        eval_res = evaluate_with_gemini(item, clusters, gemini_key)
+        if not eval_res:
+            continue
+
+        evaluated_count += 1
+        score = eval_res["relevance_score"]
         seen_keys.add(key)
-        checked_count += 1
 
-        if not article.get("abstract") or not passes_stop_words(article, stop_words):
-            continue
+        if score >= 80:
+            buckets["80_100"] += 1
+        elif score >= 65:
+            buckets["65_79"] += 1
+        elif score >= 55:
+            buckets["55_64"] += 1
+        else:
+            buckets["below_55"] += 1
 
-        try:
-            analysis = evaluate_and_synthesize(
-                api_key=gemini_key,
-                model=model,
-                article=article,
-                clusters=clusters,
-            )
-        except Exception as exc:
-            print(f"[LLM warning] {article.get('title')}: {exc}")
-            continue
+        if score >= min_score:
+            qualified_records.append((score, item, eval_res))
 
-        score = int(analysis.get("relevance_score", 0))
-        if score < min_score:
-            continue
+        time.sleep(0.4)
 
-        rel_dir = Path("library") / month_str
-        out_dir = ROOT_DIR / rel_dir
-        out_dir.mkdir(parents=True, exist_ok=True)
-        digest_hash = hashlib.sha1(key.encode("utf-8")).hexdigest()[:6]
-        filename = f"{date_str}_{slugify(article['title'])}_{digest_hash}.md"
-        rel_path = (rel_dir / filename).as_posix()
+    # Сортируем по убыванию балла и берём не больше max_per_run
+    qualified_records.sort(key=lambda tup: tup[0], reverse=True)
+    selected_records = qualified_records[:max_per_run]
 
-        md_content = build_markdown_card(article, analysis, date_str)
-        (ROOT_DIR / rel_path).write_text(md_content, encoding="utf-8")
+    saved_cards = []
+    for score, item, eval_res in selected_records:
+        card_path = save_card(item, eval_res)
+        rel_path = str(card_path.relative_to(ROOT))
+        saved_cards.append((score, item, eval_res, rel_path))
+        index_items.append(
+            {
+                "title": item.get("title", ""),
+                "published": item.get("published", ""),
+                "source": item.get("source", ""),
+                "url": item.get("url", ""),
+                "clusters": eval_res.get("clusters", []),
+                "is_intersection": bool(eval_res.get("is_intersection", False)),
+                "relevance_score": score,
+                "path": rel_path,
+            }
+        )
 
-        entry = {
-            "date": date_str,
-            "title": article["title"],
-            "year": article.get("year"),
-            "source": article.get("source"),
-            "doi": article.get("doi"),
-            "url": article.get("url"),
-            "path": rel_path,
-            "score": score,
-            "type": analysis.get("type", "theory"),
-            "clusters": analysis.get("clusters", []),
-            "summary": analysis.get("telegram_summary", ""),
-        }
-        index_entries.append(entry)
-        selected_items.append(entry)
+    save_json(seen_path, {"keys": sorted(seen_keys)})
+    save_json(index_path, index_items)
 
-        if len(selected_items) >= max_per_run:
-            break
+    stats_line = (
+        f"Собрано: {raw_fetched} | Отобрано кандидатов: {len(candidates)} | "
+        f"Оценено Gemini: {evaluated_count} (стоп-слова: {skipped_stopwords}, дубли: {skipped_seen})\n"
+        f"Баллы: ≥80: {buckets['80_100']} | 65–79: {buckets['65_79']} | "
+        f"55–64: {buckets['55_64']} | <55: {buckets['below_55']}"
+    )
+    print(stats_line)
 
-        time.sleep(1)
-
-    save_json(SEEN_FILE, {"updated_at": date_str, "keys": sorted(seen_keys)})
-    save_json(INDEX_FILE, index_entries)
-
-    if selected_items:
+    today_str = datetime.date.today().isoformat()
+    if not saved_cards:
+        msg = (
+            f"Осознанный биогенез ({today_str}, за {days_back} дн.)\n"
+            f"Публикаций с баллом ≥{min_score} не найдено.\n\n"
+            f"{stats_line}"
+        )
+    else:
         lines = [
-            f"<b>Осознанный биогенез — дайджест ({date_str})</b>",
-            f"Отобрано: <b>{len(selected_items)}</b> из {checked_count} проверенных",
+            f"Осознанный биогенез ({today_str}, за {days_back} дн.)",
+            f"Отобрано карточек: {len(saved_cards)} (порог ≥{min_score})",
+            "",
+            stats_line,
             "",
         ]
-        for idx, item in enumerate(selected_items, 1):
-            title_esc = escape_html(item["title"])
-            summary_esc = escape_html(item.get("summary") or "")
-            clusters_esc = escape_html(", ".join(item.get("clusters") or []))
-            card_link = f"{repo_url}/blob/main/{item['path']}" if repo_url else item["path"]
-            src_link = item["url"] or (f"https://doi.org/{item['doi']}" if item.get("doi") else "")
-
-            block = [
-                f"<b>{idx}. [{item['score']}/100] {title_esc}</b>",
-                f"<i>{clusters_esc} • {escape_html(str(item.get('type', '')))}</i>",
-            ]
-            if summary_esc:
-                block.append(summary_esc)
-            links = [f"<a href=\"{escape_html(card_link)}\">Карточка</a>"]
-            if src_link:
-                links.append(f"<a href=\"{escape_html(src_link)}\">Источник</a>")
-            block.append(" • ".join(links))
-            lines.append("\n".join(block))
+        for idx, (score, item, eval_res, _) in enumerate(saved_cards, start=1):
+            badge = " [ПЕРЕСЕЧЕНИЕ]" if eval_res.get("is_intersection") else ""
+            cl_str = ", ".join(eval_res.get("clusters", [])) or "—"
+            lines.append(f"{idx}. [{score}/100]{badge} {item.get('title', '')}")
+            lines.append(f"Кластеры: {cl_str} | {item.get('published', '')}")
+            lines.append(f"{eval_res.get('key_takeaway_ru', '')}")
+            lines.append(f"{item.get('url', '')}")
             lines.append("")
+        msg = "\n".join(lines).strip()
 
-        send_telegram_message(tg_token, tg_chat_id, "\n".join(lines).strip())
-    else:
-        send_telegram_message(
-            tg_token,
-            tg_chat_id,
-            f"<b>Осознанный биогенез ({date_str})</b>\nНовых публикаций выше порога ({min_score}) не найдено (проверено: {checked_count}).",
-        )
+    send_telegram(tg_token, tg_chat_id, msg)
 
 
 if __name__ == "__main__":

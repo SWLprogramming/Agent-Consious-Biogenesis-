@@ -298,7 +298,7 @@ def save_card(item: dict, eval_data: dict) -> Path:
     month_dir.mkdir(parents=True, exist_ok=True)
 
     slug = slugify(item.get("title", ""))
-    suffix = make_dedup_key(item)[-6:].replace(":", "")
+    suffix = re.sub(r"[^a-z0-9]", "", make_dedup_key(item)[-8:].lower()) or "id"
     card_path = month_dir / f"{pub_date}-{slug}-{suffix}.md"
 
     frontmatter = {
@@ -333,7 +333,7 @@ def send_telegram(token: str, chat_id: str, text: str) -> None:
     if not token or not chat_id:
         print("[INFO] Telegram secrets not set; skipping notification.")
         return
-    url = f"[https://api.telegram.org/bot](https://api.telegram.org/bot){token}/sendMessage"
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
     # Разбиваем на части по ~3800 символов, чтобы не упереться в лимит 4096 Telegram
     chunks = []
     current = ""

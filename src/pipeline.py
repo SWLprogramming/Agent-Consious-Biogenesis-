@@ -217,9 +217,11 @@ def collect_round_robin_candidates(
 
 
 def evaluate_with_gemini(item: dict, clusters: list[dict], api_key: str) -> dict | None:
-    cluster_desc = "\n".join(
-        f"- {c['id']} ({c['title_ru']}): {c['description']}" for c in clusters
+        cluster_desc = "\n".join(
+        f"- {c.get('id', '')} ({c.get('title_ru') or c.get('name') or c.get('title') or c.get('id', '')}): {c.get('description', '')}"
+        for c in clusters
     )
+
 
     prompt = f"""Ты — научный аналитик исследовательского направления «Осознанный биогенез».
 Оцени публикацию по 6 тематическим кластерам ниже.

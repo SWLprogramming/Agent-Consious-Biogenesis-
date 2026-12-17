@@ -1,22 +1,47 @@
-settings:
-  min_score: 72          # Минимальный балл (0-100) для попадания в библиотеку и дайджест
-  max_per_run: 5         # Максимум новых статей за один запуск (экономия токенов и читаемость)
-  max_candidates: 40     # Лимит сырых кандидатов за запуск до LLM-фильтрации
-  gemini_model: "gemini-2.5-flash"
-
-queries:
-  - "abiogenesis self-organization non-equilibrium thermodynamics"
-  - "predictive processing active inference consciousness biological systems"
-  - "basal cognition cellular agency biological autonomy"
-  - "neuroplasticity vagus nerve interoception psychosomatic regulation"
-  - "autocatalytic sets origin of life emergence"
-  - "quantum biology coherence information processing living systems"
+days_back: 7
+max_per_run: 10
+min_score: 55
+max_candidates: 120
 
 stop_words:
   - "mouse model"
-  - "western blot"
-  - "clinical trial phase"
-  - "retrospective cohort"
-  - "case report"
+  - "murine"
+  - "clinical trial"
+  - "phase ii"
+  - "phase iii"
   - "cancer prognosis"
-  
+  - "tumor volume"
+  - "retrospective cohort"
+  - "survey of nurses"
+
+queries:
+  - cluster: "consciousness_perception"
+    openalex: "consciousness active inference predictive processing perception"
+    arxiv: 'all:"active inference" AND (consciousness OR perception)'
+    per_source_limit: 8
+
+  - cluster: "biogenesis_self_organization"
+    openalex: "origin of life abiogenesis self-organization dissipative structures"
+    arxiv: 'all:abiogenesis OR (all:"self-organization" AND all:"origin of life")'
+    per_source_limit: 8
+
+  - cluster: "psychosomatic_neuroplasticity"
+    openalex: "neuroplasticity interoception autonomic nervous system psychosomatic"
+    arxiv: 'all:neuroplasticity AND (all:interoception OR all:autonomic)'
+    per_source_limit: 6
+
+  - cluster: "information_quantum_biology"
+    openalex: "quantum biology information thermodynamics biological systems"
+    arxiv: 'all:"quantum biology" OR (all:thermodynamics AND all:"biological information")'
+    per_source_limit: 6
+
+  - cluster: "evolution_agency"
+    openalex: "basal cognition biological agency evolutionary transitions individuality"
+    arxiv: 'all:"biological agency" OR all:"basal cognition"'
+    per_source_limit: 6
+
+  - cluster: "philosophy_of_science"
+    openalex: "philosophy of biology emergence teleology downward causation"
+    arxiv: 'all:"downward causation" AND (all:biology OR all:emergence)'
+    per_source_limit: 6
+    

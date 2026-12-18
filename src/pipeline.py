@@ -508,7 +508,40 @@ def main() -> None:
         msg = "\n".join(lines).strip()
 
     send_telegram(tg_token, tg_chat_id, msg)
+        if saved_cards and tg_token and tg_chat_id:
+        images_dir = Path("data/images")
+        images_dir.mkdir(parents=True, exist_ok=True)
+        top_for_fb = saved_cards[:2]
 
+        for score, item, eval_res, _ in top_for_fb:
+            pkg = generate_editorial_package(item, eval_res, gemini_key)
+            if not pkg:
+                continue
+
+            slug_source = item.get("doi") or item.get("url") or item.get("title") or "post"
+            digest = hashlib.md5(slug_source.encode("utf-8")).hexdigest()[:10]
+            img_bytes = generate_illustration(pkg["image_prompt"], gemini_key)
+
+            if img_bytes:
+                (images_dir / f"{digest}.jpg").write_bytes(img_bytes)
+                short_caption = f"[{score}/100] {item.get('title', '')}"[:1024]
+                try:
+                    resp = requests.post(
+                        f"https://api.telegram.org/bot{tg_token}/sendPhoto",
+                        data={"chat_id": tg_chat_id, "caption": short_caption},
+                        files={"photo": ("illustration.jpg", img_bytes, "image/jpeg")},
+                        timeout=60,
+                    )
+                    if not resp.ok:
+                        print(f"[WARN] Telegram sendPhoto {resp.status_code}: {resp.text[:200]}", flush=True)
+                except Exception as exc:
+                    print(f"[WARN] Telegram sendPhoto error: {exc}", flush=True)
+
+            full_text = (
+                f"РАЗБОР ({score}/100):\n{pkg['explanation_ru']}\n\n"
+                f"ПОСТ ДЛЯ FACEBOOK:\n{pkg['fb_post_ru']}"
+            )
+            send_telegram(tg_token, tg_chat_id, full_text)
 
 if __name__ == "__main__":
     main()

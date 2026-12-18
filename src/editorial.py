@@ -96,44 +96,98 @@ def generate_editorial_package(item: dict, eval_data: dict, gemini_key: str) -> 
     return None
 
 
+_IMAGE_MODEL_CACHE: str | None = None
+
+_FALLBACK_IMAGE_MODELS = (
+    "gemini-2.5-flash-image",
+    "gemini-3.1-flash-image-preview",
+    "gemini-3-pro-image-preview",
+)
+
+
+def _resolve_image_model(gemini_key: str) -> str:
+    global _IMAGE_MODEL_CACHE
+    if _IMAGE_MODEL_CACHE:
+        return _IMAGE_MODEL_CACHE
+
+    try:
+        resp = requests.get(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={gemini_key}",
+            timeout=20,
+        )
+        if resp.ok:
+            models = resp.json().get("models", [])
+            candidates = []
+            for m in models:
+                name = m.get("name", "").removeprefix("models/")
+                methods = m.get("supportedGenerationMethods", [])
+                if "generateContent" in methods and "image" in name.lower():
+                    candidates.append(name)
+
+            for preferred in _FALLBACK_IMAGE_MODELS:
+                if preferred in candidates:
+                    _IMAGE_MODEL_CACHE = preferred
+                    return _IMAGE_MODEL_CACHE
+            if candidates:
+                _IMAGE_MODEL_CACHE = candidates[0]
+                return _IMAGE_MODEL_CACHE
+    except Exception as exc:
+        print(f"[WARN] Model discovery failed: {exc}", flush=True)
+
+    _IMAGE_MODEL_CACHE = _FALLBACK_IMAGE_MODELS[0]
+    return _IMAGE_MODEL_CACHE
+
+
 def generate_illustration(image_prompt: str, gemini_key: str) -> bytes | None:
-    # Подставь актуальную модель генерации изображений из AI Studio / документации
-    model_name = "gemini-2.5-flash-image"
-    endpoint = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model_name}:generateContent?key={gemini_key}"
-    )
-    payload = {
-        "contents": [{"parts": [{"text": image_prompt}]}],
-        "generationConfig": {"responseModalities": ["IMAGE"]},
-    }
+    model_name = _resolve_image_model(gemini_key)
+    models_to_try = [model_name] + [
+        m for m in _FALLBACK_IMAGE_MODELS if m != model_name
+    ]
 
-    for attempt in range(2):
-        try:
-            resp = requests.post(endpoint, json=payload, timeout=60)
-            if resp.status_code == 429:
-                time.sleep(5 * (attempt + 1))
-                continue
-            if resp.status_code != 200:
-                print(
-                    f"[WARN] Image gen status {resp.status_code}: {resp.text[:300]}",
-                    flush=True,
+    for current_model in models_to_try:
+        endpoint = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{current_model}:generateContent?key={gemini_key}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": image_prompt}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"]},
+        }
+
+        for attempt in range(2):
+            try:
+                resp = requests.post(endpoint, json=payload, timeout=60)
+                if resp.status_code == 429:
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                if resp.status_code in (400, 404):
+                    print(
+                        f"[WARN] Model {current_model} unavailable ({resp.status_code}): {resp.text[:200]}",
+                        flush=True,
+                    )
+                    break
+                if resp.status_code != 200:
+                    print(
+                        f"[WARN] Image gen status {resp.status_code}: {resp.text[:300]}",
+                        flush=True,
+                    )
+                    return None
+
+                data = resp.json()
+                parts = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [])
                 )
-                return None
-
-            data = resp.json()
-            parts = (
-                data.get("candidates", [{}])[0]
-                .get("content", {})
-                .get("parts", [])
-            )
-            for part in parts:
-                inline = part.get("inlineData") or part.get("inline_data")
-                if inline and inline.get("data"):
-                    return base64.b64decode(inline["data"])
-            return None
-        except Exception as exc:
-            print(f"[WARN] Illustration generation error: {exc}", flush=True)
-            time.sleep(2)
+                for part in parts:
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if inline and inline.get("data"):
+                        global _IMAGE_MODEL_CACHE
+                        _IMAGE_MODEL_CACHE = current_model
+                        return base64.b64decode(inline["data"])
+                break
+            except Exception as exc:
+                print(f"[WARN] Illustration generation error ({current_model}): {exc}", flush=True)
+                time.sleep(2)
 
     return None

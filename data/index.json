@@ -141,5 +141,79 @@
     "is_intersection": true,
     "relevance_score": 85,
     "path": "library/2026-12/2026-12-11-thermodynamische-zerfallskorridore-und-kinetisch-25098573.md"
+  },
+  {
+    "title": "A Grande Unificação Biossistêmica do Método LCBASIC: Superando a Fragmentação Psicossomática através da Termodinâmica de Sistemas Abertos, Referencial Temporal, Cronometria Neural e Ontogenia Executiva",
+    "published": "2026-12-06",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.24882156",
+    "clusters": [
+      "consciousness_perception",
+      "biogenesis_self_organization",
+      "psychosomatics_neuroplasticity",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 95,
+    "path": "library/2026-12/2026-12-06-a-grande-unifica-o-biossist-mica-do-m-todo-lcbas-24882156.md"
+  },
+  {
+    "title": "Sensing Life Beyond the Classical Limit: Quantum Biotechnology from Cell to Clinic",
+    "published": "2026-12-04",
+    "source": "arxiv",
+    "url": "http://arxiv.org/abs/2612.07508v1",
+    "clusters": [
+      "info_quantum_biology",
+      "consciousness_perception",
+      "biogenesis_self_organization",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 92,
+    "path": "library/2026-12/2026-12-04-sensing-life-beyond-the-classical-limit-quantum-toclinic.md"
+  },
+  {
+    "title": "The Architecture of Human Chaos: A Directional Cosmos, Existential Entropy, and the Psychological Condition of Acceleration",
+    "published": "2026-12-07",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.24922270",
+    "clusters": [
+      "consciousness_perception",
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 92,
+    "path": "library/2026-12/2026-12-07-the-architecture-of-human-chaos-a-directional-co-24922270.md"
+  },
+  {
+    "title": "Bootstrapping life-inspired machine intelligence: the biological route from chemistry to cognition and creativity",
+    "published": "2026-12-08",
+    "source": "openalex",
+    "url": "https://doi.org/10.1016/j.plrev.2026.12.002",
+    "clusters": [
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "consciousness_perception"
+    ],
+    "is_intersection": true,
+    "relevance_score": 88,
+    "path": "library/2026-12/2026-12-08-bootstrapping-life-inspired-machine-intelligence-612002.md"
+  },
+  {
+    "title": "Water Has No Constant Shape (水无常形): Where Fluid Computation Goes",
+    "published": "2026-12-06",
+    "source": "openalex",
+    "url": "https://philarchive.org/rec/HUAWHN",
+    "clusters": [
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-06-water-has-no-constant-shape-where-fluid-computat-c0jky53.md"
   }
 ]

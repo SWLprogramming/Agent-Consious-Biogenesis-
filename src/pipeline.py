@@ -510,7 +510,7 @@ def main() -> None:
         msg = "\n".join(lines).strip()
 
     send_telegram(tg_token, tg_chat_id, msg)
-        if saved_cards and tg_token and tg_chat_id:
+    if saved_cards and tg_token and tg_chat_id:
         images_dir = DATA_DIR / "images"
         images_dir.mkdir(parents=True, exist_ok=True)
         top_for_fb = saved_cards[:2]

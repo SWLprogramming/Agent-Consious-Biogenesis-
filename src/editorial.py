@@ -97,15 +97,15 @@ def generate_editorial_package(item: dict, eval_data: dict, gemini_key: str) -> 
 
 
 def generate_illustration(image_prompt: str, gemini_key: str) -> bytes | None:
+    # Подставь актуальную модель генерации изображений из AI Studio / документации
+    model_name = "gemini-2.5-flash-image"
     endpoint = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"imagen-3.0-generate-002:generateImages?key={gemini_key}"
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model_name}:generateContent?key={gemini_key}"
     )
     payload = {
-        "prompt": image_prompt,
-        "numberOfImages": 1,
-        "aspectRatio": "1:1",
-        "outputMimeType": "image/jpeg",
+        "contents": [{"parts": [{"text": image_prompt}]}],
+        "generationConfig": {"responseModalities": ["IMAGE"]},
     }
 
     for attempt in range(2):
@@ -115,14 +115,25 @@ def generate_illustration(image_prompt: str, gemini_key: str) -> bytes | None:
                 time.sleep(5 * (attempt + 1))
                 continue
             if resp.status_code != 200:
-                print(f"[WARN] Imagen status {resp.status_code}: {resp.text[:250]}", flush=True)
+                print(
+                    f"[WARN] Image gen status {resp.status_code}: {resp.text[:300]}",
+                    flush=True,
+                )
                 return None
+
             data = resp.json()
-            b64_img = data["generatedImages"][0]["image"]["imageBytes"]
-            return base64.b64decode(b64_img)
+            parts = (
+                data.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [])
+            )
+            for part in parts:
+                inline = part.get("inlineData") or part.get("inline_data")
+                if inline and inline.get("data"):
+                    return base64.b64decode(inline["data"])
+            return None
         except Exception as exc:
             print(f"[WARN] Illustration generation error: {exc}", flush=True)
             time.sleep(2)
 
     return None
-    

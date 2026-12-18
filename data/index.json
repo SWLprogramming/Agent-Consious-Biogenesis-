@@ -215,5 +215,46 @@
     "is_intersection": true,
     "relevance_score": 85,
     "path": "library/2026-12/2026-12-06-water-has-no-constant-shape-where-fluid-computat-c0jky53.md"
+  },
+  {
+    "title": "Neuroscience-Informed Selection of Interventions in Psychological Counselling and Psychotherapy: Neuroanatomical and Psychophysiological Foundations",
+    "published": "2026-11-30",
+    "source": "openalex",
+    "url": "https://doi.org/10.66556/2786-586x.61.lazarenko-o",
+    "clusters": [
+      "psychosomatics_neuroplasticity",
+      "consciousness_perception",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 88,
+    "path": "library/2026-11/2026-11-30-neuroscience-informed-selection-of-interventions-arenkoo.md"
+  },
+  {
+    "title": "Behavior Generation for the Real World: A Tutorial on AICON",
+    "published": "2026-11-29",
+    "source": "arxiv",
+    "url": "http://arxiv.org/abs/2611.39746v1",
+    "clusters": [
+      "consciousness_perception",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 88,
+    "path": "library/2026-11/2026-11-29-behavior-generation-for-the-real-world-a-tutoria-lonaicon.md"
+  },
+  {
+    "title": "Central Mechanisms of Emotional Dysregulation in Functional Dyspepsia: From fMRI Biomarkers to Network‐Targeted Therapeutics",
+    "published": "2026-11-30",
+    "source": "openalex",
+    "url": "https://doi.org/10.1002/brb3.71954",
+    "clusters": [
+      "consciousness_perception",
+      "psychosomatics_neuroplasticity"
+    ],
+    "is_intersection": true,
+    "relevance_score": 78,
+    "path": "library/2026-11/2026-11-30-central-mechanisms-of-emotional-dysregulation-in-b371954.md"
   }
 ]

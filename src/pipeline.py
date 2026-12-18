@@ -6,6 +6,8 @@ import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
+import hashlib
+from editorial import generate_editorial_package, generate_illustration
 
 import requests
 import yaml

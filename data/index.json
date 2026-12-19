@@ -300,5 +300,57 @@
     "is_intersection": true,
     "relevance_score": 82,
     "path": "library/2026-12/2026-12-16-neurobiology-of-longevity-the-amygdala-is-a-supe-25276085.md"
+  },
+  {
+    "title": "Formalismo Fisicomatemático para la Termodinámica Prebiótica: Polimerización con Memoria, Ruptura Quiral, Relajación del Umbral de Eigen y Fisión de Protocélulas (U4 - Investigación 4, Paper I-4.1)",
+    "published": "2026-12-18",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25399316",
+    "clusters": [
+      "biogenesis_self_organization",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 92,
+    "path": "library/2026-12/2026-12-18-formalismo-fisicomatem-tico-para-la-termodin-mic-25399316.md"
+  },
+  {
+    "title": "When Does Self-Maintenance Require Cognition? A Viability-Based Theory of Functional Necessity",
+    "published": "2026-12-17",
+    "source": "openalex",
+    "url": "https://doi.org/10.21203/rs.3.rs-11985662/v1",
+    "clusters": [
+      "evolution_agency_teleology",
+      "consciousness_perception"
+    ],
+    "is_intersection": true,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-17-when-does-self-maintenance-require-cognition-a-v-85662v1.md"
+  },
+  {
+    "title": "Jiben Theory · An Outline of TechCore Subjecthood",
+    "published": "2026-12-18",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25337703",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 75,
+    "path": "library/2026-12/2026-12-18-jiben-theory-an-outline-of-techcore-subjecthood-25337703.md"
+  },
+  {
+    "title": "Causal Role Theories",
+    "published": "2027-01-01",
+    "source": "openalex",
+    "url": "https://philarchive.org/rec/WEBCRT",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 65,
+    "path": "library/2027-01/2027-01-01-causal-role-theories-theories.md"
   }
 ]

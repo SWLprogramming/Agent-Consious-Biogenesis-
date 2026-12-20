@@ -352,5 +352,19 @@
     "is_intersection": true,
     "relevance_score": 65,
     "path": "library/2027-01/2027-01-01-causal-role-theories-theories.md"
+  },
+  {
+    "title": "A Socio-Technical Framework for Society 6.0: Generative Factories, Conscious AGI and Cyborg Genesis",
+    "published": "2026-12-18",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25389338",
+    "clusters": [
+      "consciousness_perception",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 72,
+    "path": "library/2026-12/2026-12-18-a-socio-technical-framework-for-society-6-0-gene-25389338.md"
   }
 ]

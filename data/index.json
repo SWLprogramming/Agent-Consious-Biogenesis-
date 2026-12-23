@@ -449,5 +449,19 @@
     "is_intersection": true,
     "relevance_score": 75,
     "path": "library/2026-12/2026-12-20-random-oligomers-faithfully-copy-rna-by-template-14547v1.md"
+  },
+  {
+    "title": "Inorganic Enzymes and the Physicochemical Foundations of Life",
+    "published": "2026-12-22",
+    "source": "openalex",
+    "url": "https://doi.org/10.26434/chemrxiv.15014758/v1",
+    "clusters": [
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-22-inorganic-enzymes-and-the-physicochemical-founda-14758v1.md"
   }
 ]

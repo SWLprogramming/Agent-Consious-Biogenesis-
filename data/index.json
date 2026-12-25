@@ -505,5 +505,33 @@
     "is_intersection": true,
     "relevance_score": 78,
     "path": "library/2026-12/2026-12-23-when-hypermobility-meets-functional-neurological-2047571.md"
+  },
+  {
+    "title": "2026-12-23 Seven Versions of the Cosmos, Human Society, and Existence: A Unified Framework from Information Exchange to Quantum Consciousness",
+    "published": "2026-12-23",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25551033",
+    "clusters": [
+      "consciousness_perception",
+      "biogenesis_self_organization",
+      "info_quantum_biology",
+      "evolution_agency_teleology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 88,
+    "path": "library/2026-12/2026-12-23-2026-12-23-seven-versions-of-the-cosmos-human-so-25551033.md"
+  },
+  {
+    "title": "DOES FUNCTION EXPLAIN RELIGION?",
+    "published": "2026-12-24",
+    "source": "openalex",
+    "url": "https://doi.org/10.23858/ethp.2026.47.4393",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 65,
+    "path": "library/2026-12/2026-12-24-does-function-explain-religion-474393.md"
   }
 ]

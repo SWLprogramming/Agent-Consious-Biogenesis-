@@ -533,5 +533,45 @@
     "is_intersection": true,
     "relevance_score": 65,
     "path": "library/2026-12/2026-12-24-does-function-explain-religion-474393.md"
+  },
+  {
+    "title": "Autocatalytic persistent subspaces as drivers of complexity in chemical flow networks",
+    "published": "2026-12-24",
+    "source": "openalex",
+    "url": "https://arxiv.org/abs/2612.41023",
+    "clusters": [
+      "biogenesis_self_organization"
+    ],
+    "is_intersection": false,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-24-autocatalytic-persistent-subspaces-as-drivers-of-1241023.md"
+  },
+  {
+    "title": "An Advaita Vedanta Approach to Agentic AI Identity and Governance",
+    "published": "2027-01-01",
+    "source": "openalex",
+    "url": "https://philpapers.org/rec/HAYAAV-3",
+    "clusters": [
+      "consciousness_perception",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 72,
+    "path": "library/2027-01/2027-01-01-an-advaita-vedanta-approach-to-agentic-ai-identi-vernance.md"
+  },
+  {
+    "title": "The Eating Experience Trajectory Framework (EETF): A New Conceptual Framework for Understanding Eating Experiences in People Living With Dementia",
+    "published": "2026-12-24",
+    "source": "openalex",
+    "url": "https://doi.org/10.1111/jan.70876",
+    "clusters": [
+      "consciousness_perception",
+      "psychosomatics_neuroplasticity",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 58,
+    "path": "library/2026-12/2026-12-24-the-eating-experience-trajectory-framework-eetf-an70876.md"
   }
 ]

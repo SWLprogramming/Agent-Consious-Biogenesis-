@@ -603,5 +603,45 @@
     "is_intersection": true,
     "relevance_score": 88,
     "path": "library/2026-12/2026-12-25-strategies-from-life-mechanisms-prolonging-gener-xptcn22.md"
+  },
+  {
+    "title": "The Planet and Its Upsets: From the First Loop to the Coupled Biosphere",
+    "published": "2026-12-26",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25657312",
+    "clusters": [
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-26-the-planet-and-its-upsets-from-the-first-loop-to-25657312.md"
+  },
+  {
+    "title": "Evolutionary Foundations of Law: Symbolic-Evaluative Continuity as a Standard of Legal Adequacy — From the Theory of Emptiness to the Formulation of a Fundamental General Norm",
+    "published": "2026-12-26",
+    "source": "openalex",
+    "url": "https://hal.science/hal-05922918",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 68,
+    "path": "library/2026-12/2026-12-26-evolutionary-foundations-of-law-symbolic-evaluat-25665563.md"
+  },
+  {
+    "title": "The Eyes That Do Not See, the Mouth That Does Not Speak, the Ears That Do Not Hear: A Study of the Individual Before the Individual",
+    "published": "2026-12-26",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25664891",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 55,
+    "path": "library/2026-12/2026-12-26-the-eyes-that-do-not-see-the-mouth-that-does-not-25664891.md"
   }
 ]

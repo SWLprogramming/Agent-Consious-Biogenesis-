@@ -643,5 +643,33 @@
     "is_intersection": true,
     "relevance_score": 55,
     "path": "library/2026-12/2026-12-26-the-eyes-that-do-not-see-the-mouth-that-does-not-25664891.md"
+  },
+  {
+    "title": "Human Being as a State: The Formation of Identity, the Logic of Continuity, and the Possibility of Exit A Conceptual Formulation of the Relationship Between Transition, Identity Stabilization, and the Possibility of Moving Beyond the Human Condition",
+    "published": "2026-12-28",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25700907",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology",
+      "biogenesis_self_organization"
+    ],
+    "is_intersection": true,
+    "relevance_score": 78,
+    "path": "library/2026-12/2026-12-28-human-being-as-a-state-the-formation-of-identity-25700907.md"
+  },
+  {
+    "title": "What Humans and Human AI/SI/AGI Know About Reality and Its Causality",
+    "published": "2026-12-27",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25691616",
+    "clusters": [
+      "consciousness_perception",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 78,
+    "path": "library/2026-12/2026-12-27-what-humans-and-human-ai-si-agi-know-about-reali-25691616.md"
   }
 ]

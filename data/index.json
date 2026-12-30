@@ -671,5 +671,100 @@
     "is_intersection": true,
     "relevance_score": 78,
     "path": "library/2026-12/2026-12-27-what-humans-and-human-ai-si-agi-know-about-reali-25691616.md"
+  },
+  {
+    "title": "Closure Is Interpretation: Autopoiesis, Epigenetic Memory and the Structural Coupling of Organism and Environment",
+    "published": "2026-12-29",
+    "source": "openalex",
+    "url": "https://doi.org/10.68469/805sq075",
+    "clusters": [
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 92,
+    "path": "library/2026-12/2026-12-29-closure-is-interpretation-autopoiesis-epigenetic-805sq075.md"
+  },
+  {
+    "title": "Beyond the Linguistic–Rationality Dichotomy: Human Reason, Embodied Affective–Survival Systems, the Structural Limits of Large Language Models, and Pathways Across the Biological–Artificial Boundary",
+    "published": "2026-12-29",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25734207",
+    "clusters": [
+      "consciousness_perception",
+      "psychosomatics_neuroplasticity",
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 88,
+    "path": "library/2026-12/2026-12-29-beyond-the-linguistic-rationality-dichotomy-huma-25734207.md"
+  },
+  {
+    "title": "Can an Anucleate Cell Fragment Be an Agent? The Platelet as a Limit Case of Biological Agency",
+    "published": "2026-12-29",
+    "source": "openalex",
+    "url": "https://doi.org/10.68469/k39ksm53",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 85,
+    "path": "library/2026-12/2026-12-29-can-an-anucleate-cell-fragment-be-an-agent-the-p-k39ksm53.md"
+  },
+  {
+    "title": "From brain to biophotons: Directed negentropy transfer, inerton mechanics, and macro-systemic isomorphism of the sacred triad",
+    "published": "2027-01-12",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25716357",
+    "clusters": [
+      "info_quantum_biology",
+      "biogenesis_self_organization",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 78,
+    "path": "library/2027-01/2027-01-12-from-brain-to-biophotons-directed-negentropy-tra-25716357.md"
+  },
+  {
+    "title": "THE TIMES OF INTELLIGENCE",
+    "published": "2026-12-28",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25714104",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 78,
+    "path": "library/2026-12/2026-12-28-the-times-of-intelligence-25714104.md"
+  },
+  {
+    "title": "Canlı Sistemlerde Organizasyon, Organizmalık ve Eyleyicilik: Hayat Bilgisi Öğretiminde Canlıların Temsiline Yönelik Felsefi Bir Çerçeve",
+    "published": "2026-12-29",
+    "source": "openalex",
+    "url": "https://doi.org/10.68469/abma3d63",
+    "clusters": [
+      "evolution_agency_teleology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 75,
+    "path": "library/2026-12/2026-12-29-canl-sistemlerde-organizasyon-organizmal-k-ve-ey-abma3d63.md"
+  },
+  {
+    "title": "The Adaptive Functions of Conspiracy Detection: Reputation, Attention, and Intergroup Conflict",
+    "published": "2027-01-13",
+    "source": "openalex",
+    "url": "https://research.vu.nl/en/publications/a87a9a8f-ac44-421c-88be-bbc03c97c009",
+    "clusters": [
+      "evolution_agency_teleology",
+      "consciousness_perception"
+    ],
+    "is_intersection": true,
+    "relevance_score": 55,
+    "path": "library/2027-01/2027-01-13-the-adaptive-functions-of-conspiracy-detection-r-sis2045.md"
   }
 ]

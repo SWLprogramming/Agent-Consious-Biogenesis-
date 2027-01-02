@@ -766,5 +766,21 @@
     "is_intersection": true,
     "relevance_score": 55,
     "path": "library/2027-01/2027-01-13-the-adaptive-functions-of-conspiracy-detection-r-sis2045.md"
+  },
+  {
+    "title": "Unsolved Problems of Biology and the Resolving Potential of the Information Principle: From First Principles",
+    "published": "2026-12-31",
+    "source": "openalex",
+    "url": "https://doi.org/10.5281/zenodo.25829954",
+    "clusters": [
+      "consciousness_perception",
+      "biogenesis_self_organization",
+      "evolution_agency_teleology",
+      "info_quantum_biology",
+      "philosophy_methodology"
+    ],
+    "is_intersection": true,
+    "relevance_score": 95,
+    "path": "library/2026-12/2026-12-31-unsolved-problems-of-biology-and-the-resolving-p-25829954.md"
   }
 ]
